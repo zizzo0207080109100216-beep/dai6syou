@@ -1,0 +1,662 @@
+<!-- 以下をCodePenのHTML欄に全文貼り付けてください。CSS・JS欄は空のままでOK -->
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第６章 施設警備 緊急時対応（プール監視）</title>
+<style>
+:root{
+  --bd:#0077b6;--bm:#00b4d8;--bl:#90e0ef;--bp:#caf0f8;
+  --g:#f0f8ff;--tx:#1a2a3a;--gn:#2dc653;--rd:#e63946;
+  --ye:#e69900;--pu:#7b2d8b;--sh:0 4px 24px rgba(0,119,182,.13)
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Hiragino Sans','Meiryo','Yu Gothic UI',sans-serif;
+  background:linear-gradient(160deg,#dff3ff 0%,#f5fbff 55%,#e4f4ff 100%);
+  color:var(--tx);min-height:100vh}
+
+/* ══ HEADER ══ */
+header{background:linear-gradient(135deg,#002855 0%,#005fa3 50%,#0099cc 100%);
+  color:#fff;position:relative;overflow:hidden}
+.hi{max-width:920px;margin:0 auto;padding:52px 24px 92px;text-align:center;position:relative;z-index:1}
+.badge{display:inline-block;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.45);
+  border-radius:999px;padding:7px 22px;font-size:13px;letter-spacing:2px;margin-bottom:18px}
+.emoji-hero{font-size:58px;display:block;margin-bottom:14px;
+  animation:float 3s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+header h1{font-size:clamp(22px,4.5vw,40px);font-weight:900;line-height:1.25;
+  margin-bottom:10px;text-shadow:0 2px 14px rgba(0,0,0,.35)}
+header p.sub{font-size:14px;opacity:.88}
+.waves{position:absolute;bottom:0;left:0;width:100%;overflow:hidden;line-height:0}
+.wave-anim{width:200%;height:64px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 64'%3E%3Cpath fill='%23dff3ff' d='M0,32C180,64,360,0,540,32C720,64,900,0,1080,32C1260,64,1350,16,1440,32L1440,64L0,64Z'/%3E%3C/svg%3E") repeat-x bottom;
+  background-size:720px 64px;animation:wv 7s linear infinite}
+@keyframes wv{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+
+/* ══ ALERT STRIP ══ */
+.alert-strip{background:linear-gradient(90deg,#c0392b,#e74c3c);color:#fff;
+  text-align:center;padding:10px 16px;font-size:13.5px;font-weight:700;letter-spacing:.5px}
+.alert-strip span{margin:0 8px}
+
+/* ══ NAV / TOC ══ */
+nav.toc{max-width:920px;margin:-30px auto 0;padding:0 16px;position:relative;z-index:10}
+.toc-box{background:#fff;border-radius:18px;box-shadow:var(--sh);display:flex;flex-wrap:wrap;overflow:hidden}
+.ti{flex:1 1 120px;padding:13px 8px;text-align:center;text-decoration:none;
+  color:var(--bd);font-size:12.5px;font-weight:700;
+  border-right:1px solid #e8f2fa;border-bottom:1px solid #e8f2fa;
+  display:flex;flex-direction:column;align-items:center;gap:4px;transition:background .2s}
+.ti:hover{background:var(--bp)}
+.ti .ic{font-size:20px}
+
+/* ══ MAIN ══ */
+main{max-width:920px;margin:36px auto 70px;padding:0 16px;
+  display:flex;flex-direction:column;gap:30px}
+
+/* ══ CARD ══ */
+.card{background:#fff;border-radius:22px;box-shadow:var(--sh);overflow:hidden}
+.ch{padding:20px 28px 16px;display:flex;align-items:center;gap:14px;
+  border-bottom:3px solid var(--bp)}
+.ch.red-head{border-bottom-color:#ffd5d5}
+.ch.fire-head{border-bottom-color:#ffe5cc}
+.ch.quake-head{border-bottom-color:#e8f5e9}
+.ch.sus-head{border-bottom-color:#f3e5f5}
+.ch.rep-head{border-bottom-color:#e3f2fd}
+.cn{width:42px;height:42px;border-radius:50%;
+  background:linear-gradient(135deg,var(--bd),var(--bm));
+  color:#fff;font-size:18px;font-weight:900;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.cn.red{background:linear-gradient(135deg,#c0392b,#e74c3c)}
+.cn.fire{background:linear-gradient(135deg,#e67e22,#f39c12)}
+.cn.quake{background:linear-gradient(135deg,#27ae60,#2ecc71)}
+.cn.sus{background:linear-gradient(135deg,#7b2d8b,#9b59b6)}
+.cn.rep{background:linear-gradient(135deg,var(--bd),var(--bm))}
+.ct{font-size:19px;font-weight:900;color:var(--bd)}
+.cb{padding:24px 28px}
+
+/* ══ GRID ══ */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:600px){.g2,.g3{grid-template-columns:1fr}}
+
+/* ══ INFO CARDS ══ */
+.ic{border-radius:14px;padding:18px;border:2px solid transparent}
+.ic.bl{background:var(--bp);border-color:var(--bl)}
+.ic.gn{background:#eafaf0;border-color:#a8e6ba}
+.ic.rd{background:#fff0f0;border-color:#f5b8b8}
+.ic.ye{background:#fffbea;border-color:#ffe08a}
+.ic.pu{background:#f8eeff;border-color:#d9b8f5}
+.ic.wh{background:var(--g);border-color:#dce8f5}
+.ic .ii{font-size:26px;margin-bottom:8px;display:block}
+.ic .il{font-size:11.5px;font-weight:700;letter-spacing:1px;color:var(--bd);margin-bottom:6px}
+.ic .it{font-size:13.5px;line-height:1.75;color:#334}
+
+/* ══ POINT BANNER ══ */
+.pb{border-radius:12px;padding:15px 20px;display:flex;align-items:center;gap:14px;
+  font-size:14px;font-weight:700;line-height:1.55}
+.pb .bi{font-size:26px;flex-shrink:0}
+.pb.bl{background:linear-gradient(90deg,#e0f0ff,#caf0f8);color:var(--bd);border-left:5px solid var(--bm)}
+.pb.rd{background:#fff0f0;color:var(--rd);border-left:5px solid var(--rd)}
+.pb.gn{background:#eafaf0;color:#1a7a3c;border-left:5px solid var(--gn)}
+.pb.ye{background:#fffbea;color:#7a5200;border-left:5px solid var(--ye)}
+.pb.pu{background:#f8eeff;color:#5a1a6a;border-left:5px solid #9b59b6}
+
+/* ══ FLOW ══ */
+.flow{display:flex;flex-direction:column}
+.fi{display:flex;gap:16px;align-items:flex-start}
+.fli{display:flex;flex-direction:column;align-items:center}
+.fd{width:16px;height:16px;border-radius:50%;background:var(--bd);flex-shrink:0;margin-top:3px}
+.fc{width:3px;flex:1;background:var(--bl);min-height:22px}
+.fb{padding-bottom:20px;flex:1}
+.fb h4{font-size:15px;font-weight:800;margin-bottom:5px}
+.fb p{font-size:13.5px;line-height:1.65;color:#445}
+.ft{display:inline-block;color:#fff;border-radius:999px;padding:3px 14px;
+  font-size:12px;font-weight:700;margin-bottom:7px}
+.ft.r{background:var(--rd)}
+.ft.g{background:var(--gn)}
+.ft.y{background:var(--ye)}
+.ft.b{background:var(--bd)}
+.ft.p{background:var(--pu)}
+.ft.gr{background:#555}
+
+/* ══ CHECKLIST ══ */
+.cl{list-style:none;display:flex;flex-direction:column;gap:10px}
+.cl li{display:flex;align-items:flex-start;gap:10px;
+  padding:12px 14px;background:var(--g);border-radius:10px;
+  font-size:13.5px;line-height:1.6}
+.cl li::before{content:'✅';font-size:15px;flex-shrink:0;margin-top:1px}
+.cl li.w::before{content:'⚠️'}
+.cl li.n::before{content:'🚫'}
+.cl li.i::before{content:'💡'}
+.cl li.p::before{content:'📞'}
+.cl li.f::before{content:'🔥'}
+.cl li.q::before{content:'🌀'}
+.cl li.s::before{content:'👤'}
+
+/* ══ STEPS ══ */
+.st{display:flex;flex-direction:column;gap:14px}
+.s{display:flex;gap:14px;align-items:flex-start;
+  padding:16px 18px;border-radius:12px;background:var(--g);border-left:4px solid var(--bm)}
+.s.red-s{border-left-color:var(--rd)}
+.s.fire-s{border-left-color:var(--ye)}
+.sn{width:34px;height:34px;border-radius:50%;flex-shrink:0;
+  background:linear-gradient(135deg,var(--bm),var(--bd));
+  color:#fff;font-weight:900;font-size:15px;
+  display:flex;align-items:center;justify-content:center}
+.sc h4{font-size:15px;font-weight:800;margin-bottom:5px}
+.sc p{font-size:13.5px;line-height:1.65;color:#445}
+
+/* ══ CONTACT TABLE ══ */
+.contact-table{width:100%;border-collapse:collapse;font-size:14px;border-radius:12px;overflow:hidden}
+.contact-table thead tr{background:linear-gradient(90deg,var(--bd),var(--bm));color:#fff}
+.contact-table thead th{padding:12px 14px;text-align:left;font-weight:700}
+.contact-table tbody tr:nth-child(even){background:var(--bp)}
+.contact-table tbody tr:nth-child(odd){background:#fff}
+.contact-table tbody td{padding:12px 14px;font-size:14px}
+.num{font-size:20px;font-weight:900;color:var(--rd)}
+
+/* ══ KEYWORD CHIPS ══ */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{display:inline-block;border-radius:999px;padding:5px 14px;font-size:13px;font-weight:700}
+.chip.bl{background:var(--bp);color:var(--bd)}
+.chip.rd{background:#fff0f0;color:var(--rd)}
+.chip.gn{background:#eafaf0;color:#1a7a3c}
+.chip.ye{background:#fffbea;color:#7a5200}
+.chip.pu{background:#f8eeff;color:#5a1a6a}
+
+/* ══ 法律BOX ══ */
+.law{background:linear-gradient(135deg,#002855,#005fa3);color:#fff;
+  border-radius:14px;padding:20px 24px;margin-bottom:16px}
+.law h3{font-size:15px;margin-bottom:10px;opacity:.85}
+.law p{font-size:13.5px;line-height:1.8}
+.lbadge{display:inline-block;background:rgba(255,255,255,.25);
+  border-radius:6px;padding:2px 10px;font-size:12.5px;font-weight:700;margin-right:8px}
+
+/* ══ FOOTER ══ */
+footer{text-align:center;padding:36px 16px;color:#7a9ab5;font-size:13px}
+footer strong{color:var(--bd)}
+</style>
+</head>
+<body>
+
+<!-- 緊急アラートバー -->
+<div class="alert-strip">
+  🚨 <span>緊急時は迷わず行動</span>｜
+  <span>119番（火災・救急）</span>｜
+  <span>110番（警察・不審者）</span>｜
+  <span>施設責任者へ即報告</span> 🚨
+</div>
+
+<!-- ヘッダー -->
+<header>
+  <div class="hi">
+    <div class="badge">令和版 ｜ 施設警備業務テキスト</div>
+    <span class="emoji-hero">🆘</span>
+    <h1>第６章<br>緊急時対応<br><span style="font-size:.75em;opacity:.9">〜プール監視施設における緊急事態の対処法〜</span></h1>
+    <p class="sub">「いざ」のときに迷わない。速く・正確に・冷静に。</p>
+  </div>
+  <div class="waves"><div class="wave-anim"></div></div>
+</header>
+
+<!-- 目次 -->
+<nav class="toc">
+  <div class="toc-box">
+    <a class="ti" href="#s1"><span class="ic">⚖️</span>学習のねらい</a>
+    <a class="ti" href="#s2"><span class="ic">📞</span>緊急連絡体制</a>
+    <a class="ti" href="#s3"><span class="ic">🔥</span>火災対応</a>
+    <a class="ti" href="#s4"><span class="ic">🌀</span>地震対応</a>
+    <a class="ti" href="#s5"><span class="ic">👤</span>不審者対応</a>
+    <a class="ti" href="#s6"><span class="ic">🏥</span>負傷者対応</a>
+    <a class="ti" href="#s7"><span class="ic">📝</span>報告書の書き方</a>
+  </div>
+</nav>
+
+<!-- =============== MAIN =============== -->
+<main>
+
+<!-- ①学習のねらい -->
+<section class="card" id="s1">
+  <div class="ch">
+    <div class="cn">1</div>
+    <div class="ct">⚖️ 第６章の学習のねらい</div>
+  </div>
+  <div class="cb">
+    <div class="law">
+      <h3>警備業法 第15条（警備業務の実施の基準）</h3>
+      <p>
+        <span class="lbadge">基本原則</span>警備業者・警備員は、警備業務を実施するにあたり、
+        <strong>この法律及び法律に基づく命令</strong>を遵守するとともに、
+        警備業務の依頼者の意向を踏まえ、<strong>誠実にその業務を行わなければならない。</strong>
+      </p>
+    </div>
+    <div class="g3" style="margin-bottom:20px">
+      <div class="ic rd">
+        <span class="ii">🚨</span>
+        <div class="il">安全確保</div>
+        <div class="it">緊急時はまず<strong>自分と利用者の安全</strong>を確保する。感情的にならず冷静・迅速に行動する。</div>
+      </div>
+      <div class="ic ye">
+        <span class="ii">📡</span>
+        <div class="il">通報・連携</div>
+        <div class="it">119番・110番・施設責任者への通報ルートを<strong>事前に丸暗記</strong>しておく。報告は5W1Hで正確に。</div>
+      </div>
+      <div class="ic gn">
+        <span class="ii">🏥</span>
+        <div class="il">応急処置</div>
+        <div class="it">救急隊が到着するまでの<strong>一次救命処置（BLS）</strong>を実施できるよう日頃から訓練する。</div>
+      </div>
+    </div>
+    <div class="pb bl">
+      <span class="bi">💡</span>
+      <span>この章で学ぶ内容：<strong>火災・地震・不審者・負傷者（溺水含む）</strong>への対応手順と、緊急報告書の作成方法。プール監視では溺水対応が最優先事項。</span>
+    </div>
+  </div>
+</section>
+
+<!-- ②緊急連絡体制 -->
+<section class="card" id="s2">
+  <div class="ch">
+    <div class="cn rep">2</div>
+    <div class="ct">📞 緊急連絡体制と通報の基本</div>
+  </div>
+  <div class="cb">
+    <table class="contact-table" style="margin-bottom:20px">
+      <thead>
+        <tr><th>連絡先</th><th>番号</th><th>いつ使う？</th><th>伝える内容</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>🚒 消防・救急</td>
+          <td><span class="num">119</span></td>
+          <td>火災・溺水・負傷・急病</td>
+          <td>「火事／救急」→ 住所→ 状況→ 人数→ 氏名</td>
+        </tr>
+        <tr>
+          <td>👮 警察</td>
+          <td><span class="num">110</span></td>
+          <td>不審者・犯罪・器物損壊</td>
+          <td>「事件／事故」→ 住所→ 状況→ 特徴→ 氏名</td>
+        </tr>
+        <tr>
+          <td>🏢 施設責任者</td>
+          <td>内線 / 携帯</td>
+          <td>すべての緊急事態</td>
+          <td>いつ・どこで・何が→ 対応状況→ 指示を仰ぐ</td>
+        </tr>
+        <tr>
+          <td>🏛️ 警備会社本部</td>
+          <td>会社番号</td>
+          <td>外部通報後すみやかに</td>
+          <td>施設名・状況・対応内容・要員要請の有無</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="pb rd" style="margin-bottom:16px">
+      <span class="bi">📢</span>
+      <span>通報は<strong>「火事（事故）です。消防車（救急車）をお願いします」</strong>と明確に告げてから住所・状況を伝える。慌てず落ち着いて話す。</span>
+    </div>
+
+    <div class="g2">
+      <div class="ic bl">
+        <span class="ii">📋</span>
+        <div class="il">5W1H で報告する</div>
+        <div class="it">
+          <strong>When</strong>（いつ）・<strong>Where</strong>（どこで）・<strong>Who</strong>（誰が）・<strong>What</strong>（何を）・<strong>Why</strong>（なぜ）・<strong>How</strong>（どのように）を簡潔に伝える。
+        </div>
+      </div>
+      <div class="ic ye">
+        <span class="ii">🔄</span>
+        <div class="il">連絡系統の優先順位</div>
+        <div class="it">
+          ① 119番 / 110番通報<br>
+          ② 施設責任者へ報告<br>
+          ③ 警備会社本部へ報告<br>
+          ④ 依頼者（プール管理者）へ連絡
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ③火災対応 -->
+<section class="card" id="s3">
+  <div class="ch fire-head">
+    <div class="cn fire">3</div>
+    <div class="ct">🔥 火災発生時の対応</div>
+  </div>
+  <div class="cb">
+    <div class="pb rd" style="margin-bottom:20px">
+      <span class="bi">🔥</span>
+      <span>プール施設での火災は<strong>パニックによる溺水</strong>との複合事故になりやすい。火災対応中もプールサイドの安全確保を忘れない。</span>
+    </div>
+
+    <div class="flow" style="margin-bottom:20px">
+      <div class="fi">
+        <div class="fli"><div class="fd" style="background:#e74c3c"></div><div class="fc"></div></div>
+        <div class="fb">
+          <div class="ft r">STEP 1</div>
+          <h4>🔴 発見・確認・声を上げる</h4>
+          <p>火災を発見したら「火事だ！」と大声で周知。自分だけで判断せず即座に周囲に知らせる。</p>
+        </div>
+      </div>
+      <div class="fi">
+        <div class="fli"><div class="fd" style="background:#e67e22"></div><div class="fc"></div></div>
+        <div class="fb">
+          <div class="ft y">STEP 2</div>
+          <h4>🟠 119番通報 ＋ 施設責任者への報告</h4>
+          <p>消防署への通報と同時に施設管理者・警備本部へ連絡。「出火場所・規模・負傷者の有無」を伝える。</p>
+        </div>
+      </div>
+      <div class="fi">
+        <div class="fli"><div class="fd" style="background:var(--ye)"></div><div class="fc"></div></div>
+        <div class="fb">
+          <div class="ft y" style="background:#e67e22">STEP 3</div>
+          <h4>🟡 非常放送 ＆ 利用者の退水・避難誘導</h4>
+          <p>「お客様、火災が発生しました。係員の指示に従い、エレベーターを使わず非常口から避難してください。」<br>
+          プールの利用者は<strong>まず全員退水</strong>させてから避難誘導する。</p>
+        </div>
+      </div>
+      <div class="fi">
+        <div class="fli"><div class="fd" style="background:var(--bm)"></div><div class="fc"></div></div>
+        <div class="fb">
+          <div class="ft b">STEP 4</div>
+          <h4>🔵 初期消火（可能な範囲で）</h4>
+          <p>消火器・屋内消火栓で対応できる小火の場合のみ初期消火を実施。自身の避難経路に煙が回り込んでいる場合は<strong>直ちに避難を優先</strong>する。</p>
+        </div>
+      </div>
+      <div class="fi">
+        <div class="fli"><div class="fd" style="background:var(--gn)"></div></div>
+        <div class="fb">
+          <div class="ft g">STEP 5</div>
+          <h4>🟢 人員確認・消防隊への誘導</h4>
+          <p>避難場所で利用者の人員確認を実施。到着した消防隊に出火場所・避難状況・逃げ遅れの有無を報告する。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="g2">
+      <div class="ic rd">
+        <span class="ii">🚫</span>
+        <div class="il">火災時の絶対NG行動</div>
+        <ul class="cl">
+          <li class="n">エレベーターの使用（停電で閉じ込め危険）</li>
+          <li class="n">煙が充満した通路への突入</li>
+          <li class="n">プール利用者を放置しての単独行動</li>
+          <li class="n">初期消火を優先して通報が遅れる</li>
+        </ul>
+      </div>
+      <div class="ic ye">
+        <span class="ii">📍</span>
+        <div class="il">事前に把握しておくこと</div>
+        <ul class="cl">
+          <li class="i">消火器・消火栓の設置場所と使い方</li>
+          <li class="i">非常口・避難経路の全ルート</li>
+          <li class="i">避難集合場所の位置</li>
+          <li class="i">非常放送設備の操作方法</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ④地震対応 -->
+<section class="card" id="s4">
+  <div class="ch quake-head">
+    <div class="cn quake">4</div>
+    <div class="ct">🌀 地震発生時の対応</div>
+  </div>
+  <div class="cb">
+    <div class="pb ye" style="margin-bottom:20px">
+      <span class="bi">🌊</span>
+      <span>プール施設では地震による<strong>パニック転倒・津波・排水口への吸い込み</strong>の複合リスクがある。揺れが収まるまで冷静に指示を出し続ける。</span>
+    </div>
+
+    <div class="st" style="margin-bottom:20px">
+      <div class="s" style="border-left-color:#27ae60">
+        <div class="sn" style="background:linear-gradient(135deg,#27ae60,#2ecc71)">①</div>
+        <div class="sc">
+          <h4>揺れを感じたら即アナウンス</h4>
+          <p>「地震です。プールサイドに上がり、その場にしゃがんで頭を守ってください。走らないでください。」</p>
+        </div>
+      </div>
+      <div class="s" style="border-left-color:#27ae60">
+        <div class="sn" style="background:linear-gradient(135deg,#27ae60,#2ecc71)">②</div>
+        <div class="sc">
+          <h4>循環ポンプ・機械類を停止</h4>
+          <p>揺れが落ち着いたら直ちに循環ポンプを停止する。水中の利用者は全員退水させ人数を確認する。</p>
+        </div>
+      </div>
+      <div class="s" style="border-left-color:#27ae60">
+        <div class="sn" style="background:linear-gradient(135deg,#27ae60,#2ecc71)">③</div>
+        <div class="sc">
+          <h4>施設の安全確認・避難判断</h4>
+          <p>構造物・ガラス・設備の損傷を目視確認。ガス臭・煙・浸水がある場合は直ちに避難誘導を開始する。</p>
+        </div>
+      </div>
+      <div class="s" style="border-left-color:#27ae60">
+        <div class="sn" style="background:linear-gradient(135deg,#27ae60,#2ecc71)">④</div>
+        <div class="sc">
+          <h4>負傷者の確認・応急処置</h4>
+          <p>転倒・落下物による負傷者がいないか全エリアを巡回。負傷者発見時は119番通報し、安全な場所に移動させる。</p>
+        </div>
+      </div>
+      <div class="s" style="border-left-color:#27ae60">
+        <div class="sn" style="background:linear-gradient(135deg,#27ae60,#2ecc71)">⑤</div>
+        <div class="sc">
+          <h4>余震への備えと施設管理者への報告</h4>
+          <p>余震に備え利用者を安全な場所に待機させる。被害状況・対応内容を施設責任者・警備本部に速やかに報告する。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="pb gn">
+      <span class="bi">🌊</span>
+      <span>海・川に隣接したプール施設では<strong>津波・洪水警報</strong>の発令に注意。発令時は直ちに高台への避難誘導を実施する。</span>
+    </div>
+  </div>
+</section>
+
+<!-- ⑤不審者対応 -->
+<section class="card" id="s5">
+  <div class="ch sus-head">
+    <div class="cn sus">5</div>
+    <div class="ct">👤 不審者発見時の対応</div>
+  </div>
+  <div class="cb">
+    <div class="g3" style="margin-bottom:20px">
+      <div class="ic pu">
+        <span class="ii">🔍</span>
+        <div class="il">不審者の判断基準</div>
+        <div class="it">入場証がない・目的が不明・攻撃的な態度・施設内を不自然にうろつく・危険物を所持している疑いがある人物。</div>
+      </div>
+      <div class="ic ye">
+        <span class="ii">🗣️</span>
+        <div class="il">まず声かけで確認</div>
+        <div class="it">「いらっしゃいませ。お手伝いできることはありますか？」と穏やかに声をかけ、目的・身分を確認する。</div>
+      </div>
+      <div class="ic rd">
+        <span class="ii">🚨</span>
+        <div class="il">危険と判断したら即110番</div>
+        <div class="it">危険を感じたら一人で対応しない。複数の警備員で対処し、退去を求めても応じない場合は即110番通報。</div>
+      </div>
+    </div>
+
+    <div class="flow" style="margin-bottom:20px">
+      <div class="fi">
+        <div class="fli"><div class="fd" style="background:#7b2d8b"></div><div class="fc"></div></div>
+        <div class="fb">
+          <div class="ft p">STEP 1</div>
+          <h4>🟣 発見・状況の記録</h4>
+          <p>不審者の特徴（性別・年齢・服装・体格・行動）をメモする。一人で行動せず、必ず他の警備員・施設スタッフに連絡する。</p>
+        </div>
+      </div>
+      <div class="fi">
+        <div class="fli"><div class="fd" style="background:#7b2d8b"></div><div class="fc"></div></div>
+        <div class="fb">
+          <div class="ft p">STEP 2</div>
+          <h4>🟣 穏やかな声かけ・退去要求</h4>
+          <p>興奮させないよう冷静・丁寧に話しかける。「ここは入場許可が必要なエリアです。ご退場をお願いします。」</p>
+        </div>
+      </div>
+      <div class="fi">
+        <div class="fli"><div class="fd" style="background:var(--rd)"></div><div class="fc"></div></div>
+        <div class="fb">
+          <div class="ft r">STEP 3</div>
+          <h4>🔴 退去拒否・危険行為 → 110番通報</h4>
+          <p>退去を拒否・暴力的な言動がある場合は直ちに<strong>110番通報</strong>。凶器を持っている場合は間合いをとり、安全な場所に利用者を誘導する。</p>
+        </div>
+      </div>
+      <div class="fi">
+        <div class="fli"><div class="fd" style="background:#555"></div></div>
+        <div class="fb">
+          <div class="ft gr">STEP 4</div>
+          <h4>⬛ 警察到着まで状況維持・事後報告</h4>
+          <p>警察が到着するまで不審者から目を離さず現場を保全する。事後は状況・特徴・対応内容を詳細に記録し報告書を作成する。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="pb pu">
+      <span class="bi">⚠️</span>
+      <span>不審物を発見した場合は<strong>絶対に触れない・動かさない・近づかない</strong>。すぐに110番と施設責任者に報告し、周囲を立入禁止にする。</span>
+    </div>
+  </div>
+</section>
+
+<!-- ⑥負傷者対応 -->
+<section class="card" id="s6">
+  <div class="ch red-head">
+    <div class="cn red">6</div>
+    <div class="ct">🏥 負傷者・急病人発生時の対応（プール溺水含む）</div>
+  </div>
+  <div class="cb">
+    <div class="pb rd" style="margin-bottom:20px">
+      <span class="bi">💉</span>
+      <span>プール施設での負傷は<strong>溺水・転倒・熱中症</strong>が最多。いずれも「発見の速さ」と「初動3分」が生死を分ける。</span>
+    </div>
+
+    <div class="g2" style="margin-bottom:20px">
+      <div>
+        <div style="font-weight:800;font-size:14px;margin-bottom:10px;color:var(--bd)">【意識あり・軽傷の場合】</div>
+        <div class="st">
+          <div class="s"><div class="sn" style="background:linear-gradient(135deg,#e67e22,#f39c12)">①</div>
+            <div class="sc"><h4>安全な場所に移動・安静</h4><p>二次被害を防ぐためプールサイドや安全な場所に移動させ、横にするか座らせる。</p></div>
+          </div>
+          <div class="s"><div class="sn" style="background:linear-gradient(135deg,#e67e22,#f39c12)">②</div>
+            <div class="sc"><h4>状態の確認・保温</h4><p>出血・骨折・熱中症の症状を確認。タオルや毛布で保温し、意識状態を定期的に確認する。</p></div>
+          </div>
+          <div class="s"><div class="sn" style="background:linear-gradient(135deg,#e67e22,#f39c12)">③</div>
+            <div class="sc"><h4>必要に応じて119番</h4><p>状態が悪化するようであれば迷わず119番。施設責任者に状況を報告する。</p></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div style="font-weight:800;font-size:14px;margin-bottom:10px;color:var(--rd)">【意識なし・重篤の場合】</div>
+        <div class="st">
+          <div class="s red-s"><div class="sn" style="background:linear-gradient(135deg,#c0392b,#e74c3c)">①</div>
+            <div class="sc"><h4>即119番 ＋ AED手配</h4><p>意識・呼吸なしを確認したら直ちに119番。AED設置場所に走り、他の人に取りに行かせる。</p></div>
+          </div>
+          <div class="s red-s"><div class="sn" style="background:linear-gradient(135deg,#c0392b,#e74c3c)">②</div>
+            <div class="sc"><h4>心肺蘇生（CPR）開始</h4><p>胸骨圧迫30回 → 人工呼吸2回のサイクルをAED到着・救急隊到着まで絶え間なく継続する。</p></div>
+          </div>
+          <div class="s red-s"><div class="sn" style="background:linear-gradient(135deg,#c0392b,#e74c3c)">③</div>
+            <div class="sc"><h4>AED装着 → 指示に従う</h4><p>AEDの音声ガイドに従い操作する。電気ショック後も直ちにCPRを再開。救急隊に引き継ぐまで継続。</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="g2">
+      <div class="ic gn">
+        <span class="ii">💚</span>
+        <div class="il">CPR の基本手順（BLS）</div>
+        <ul class="cl" style="gap:8px">
+          <li>反応・呼吸を確認（10秒以内）</li>
+          <li>119番通報・AED要請</li>
+          <li>胸骨圧迫：強く・速く・絶え間なく</li>
+          <li>人工呼吸：胸が上がるのを確認</li>
+          <li class="i">AEDは電源ON→パッドを貼る→指示に従う</li>
+        </ul>
+      </div>
+      <div class="ic rd">
+        <span class="ii">🌡️</span>
+        <div class="il">熱中症の見分け方と対応</div>
+        <ul class="cl" style="gap:8px">
+          <li class="w">Ⅰ度：めまい・こむら返り → 涼しい場所・水分補給</li>
+          <li class="w">Ⅱ度：頭痛・吐き気・倦怠感 → 救急車要請を検討</li>
+          <li class="n">Ⅲ度：意識障害・高体温 → 即119番・全身冷却</li>
+          <li class="i">プールサイドは高温になりやすい。利用者・監視員ともに注意。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ⑦報告書 -->
+<section class="card" id="s7">
+  <div class="ch rep-head">
+    <div class="cn rep">7</div>
+    <div class="ct">📝 緊急時報告書の書き方</div>
+  </div>
+  <div class="cb">
+    <div class="pb bl" style="margin-bottom:20px">
+      <span class="bi">📋</span>
+      <span>報告書は<strong>「ただの日報ではない」</strong>。今後の再発防止・施設改善・法的証拠として重要な文書。<strong>事実を正確・誠実に記録</strong>することが警備員の義務。</span>
+    </div>
+
+    <div class="g2" style="margin-bottom:20px">
+      <div class="ic bl">
+        <span class="ii">✏️</span>
+        <div class="il">必ず記載する項目</div>
+        <ul class="cl" style="gap:8px">
+          <li>発生日時（年月日・時刻）</li>
+          <li>発生場所（建物名・フロア・具体的な位置）</li>
+          <li>事案の種類（溺水・火災・負傷など）</li>
+          <li>関係者の情報（性別・年齢・状態）</li>
+          <li>対応内容と対応した時刻</li>
+          <li class="i">連絡した機関・担当者・時刻</li>
+        </ul>
+      </div>
+      <div class="ic gn">
+        <span class="ii">🔍</span>
+        <div class="il">良い報告書の条件</div>
+        <ul class="cl" style="gap:8px">
+          <li>具体的な数字・時刻を使う</li>
+          <li>「した」「確認した」と事実のみ書く</li>
+          <li>自分の感情・推測は明示して区別する</li>
+          <li>再発防止策・改善案も記載する</li>
+          <li class="n">ミスや判断ミスも正直に記載する（隠蔽厳禁）</li>
+        </ul>
+      </div>
+    </div>
+
+    <div style="background:var(--g);border-radius:14px;padding:18px 20px;border:2px solid var(--bl)">
+      <div style="font-weight:800;font-size:14px;color:var(--bd);margin-bottom:12px">📄 報告書の記述例（プール溺水事案）</div>
+      <div style="background:#fff;border-radius:10px;padding:16px;font-size:13.5px;line-height:1.9;border:1px solid #dce8f5">
+        <strong>【日時】</strong> 令和○年○月○日（土）14時23分<br>
+        <strong>【場所】</strong> ○○市民プール 屋外50mプール 第3コース付近（水深1.5m）<br>
+        <strong>【事案】</strong> 男児（推定8歳・身長約120cm）が水中に沈んでいるのを発見<br>
+        <strong>【対応】</strong>
+        14:23 監視台より溺水を確認。即座に笛3回で全員に退水を指示、無線で仲間に連絡。<br>
+        14:24 レスキューチューブを持ち入水、男児を引き上げ。意識・呼吸なしを確認。<br>
+        14:24 119番通報（「溺水です、救急車をお願いします。住所は…」）<br>
+        14:25 CPR開始（胸骨圧迫・AED手配）<br>
+        14:31 救急隊到着、引き継ぎ完了。<br>
+        14:35 施設責任者・警備本部に報告完了<br>
+        <strong>【保護者対応】</strong> 14:40 母親に状況を説明。救急病院名を伝達。<br>
+        <strong>【再発防止】</strong> 第3コースは死角になりやすいため、監視台の配置見直しを提案。
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <strong>第６章｜施設警備業務テキスト 〜緊急時対応〜</strong><br>
+  令和版 / 警備業法・消防法・労働安全衛生法準拠
+</footer>
+
+</body>
+</html>
